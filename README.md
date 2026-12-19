@@ -2,7 +2,7 @@
 
 Dated copies of public, grouped voting results, with SHA-256 checksums. No phone numbers, accounts, individual votes or private research drafts are published here.
 
-The daily job reads public Supabase views with a public read-only key. It validates version 3 result payloads and checksums, saves each exact UTF-8 payload without a trailing newline, and refuses to overwrite historical files. Only a successful job commits the updated manifest and files together. The launch test question and all demo questions are excluded.
+The daily job reads public Supabase views with a public read-only key. It validates checksums and result totals for version 3 Yes/No and version 4 pick-one polls. Every pick-one tally must include a count for each answer, including zeroes. It saves each exact UTF-8 payload without a trailing newline, and refuses to overwrite historical files. Only a successful job commits the updated manifest and files together. The launch test question and all demo questions are excluded.
 
 ## Check a record
 

@@ -11,19 +11,41 @@ function counts(value, minimum = 0) {
   for (const field of ['yes', 'no', 'total']) if (!Number.isSafeInteger(value[field]) || value[field] < 0) throw new Error('Invalid counts')
   if (value.total < minimum || value.yes + value.no !== value.total) throw new Error('Inconsistent or withheld counts')
 }
+function answerCounts(value, ids, minimum = 0) {
+  exactKeys(value.option_counts, ids)
+  const values = Object.values(value.option_counts)
+  if (!Number.isSafeInteger(value.total) || value.total < minimum ||
+      values.some(n => !Number.isSafeInteger(n) || n < 0) ||
+      values.reduce((a,b) => a+b,0) !== value.total) throw new Error('Inconsistent or withheld counts')
+}
 export function validateSnapshot(record, issueId) {
   if (!uuid.test(record.id) || record.issue_id !== issueId || !uuid.test(issueId) || !Number.isFinite(Date.parse(record.created_at))) throw new Error('Invalid snapshot identity')
   if (typeof record.payload !== 'string' || Buffer.byteLength(record.payload) > 500_000 || hash(record.payload) !== record.sha256) throw new Error('Snapshot checksum mismatch')
   const payload = JSON.parse(record.payload)
-  exactKeys(payload, ['schema_version','issue_id','question','is_demo','as_of','close_date','total','yes','no','tally_matches','groups','suppressed_dimensions'])
-  if (payload.schema_version !== 3 || payload.issue_id !== issueId || payload.is_demo !== false || payload.tally_matches !== true || typeof payload.question !== 'string' || !Number.isFinite(Date.parse(payload.as_of))) throw new Error('Snapshot is not verified public result data')
-  counts(payload)
+  const choice = payload.schema_version === 4
+  const fields = choice ? ['option_counts'] : ['yes','no']
+  exactKeys(payload, ['schema_version','issue_id','question','is_demo','as_of','close_date','total',...fields,...(choice ? ['options'] : []),'tally_matches','groups','suppressed_dimensions'])
+  if ((!choice && payload.schema_version !== 3) || payload.issue_id !== issueId || payload.is_demo !== false || payload.tally_matches !== true || typeof payload.question !== 'string' || !Number.isFinite(Date.parse(payload.as_of))) throw new Error('Snapshot is not verified public result data')
+  const ids = []
+  if (choice) {
+    if (!Array.isArray(payload.options) || payload.options.length < 2) throw new Error('Invalid options')
+    for (const option of payload.options) {
+      exactKeys(option,['id','label',...['color','portrait'].filter(key => Object.hasOwn(option,key))])
+      if (typeof option.id !== 'string' || !/^[a-z0-9_-]{1,50}$/.test(option.id) || ids.includes(option.id)
+          || typeof option.label !== 'string' || !option.label.trim() || option.label.length > 120
+          || (option.color !== undefined && !/^#[a-f0-9]{6}$/i.test(option.color))
+          || (option.portrait !== undefined && option.portrait !== option.id)) throw new Error('Invalid option')
+      ids.push(option.id)
+    }
+    answerCounts(payload,ids)
+  } else counts(payload)
   if (!Array.isArray(payload.groups) || !Array.isArray(payload.suppressed_dimensions)) throw new Error('Invalid groups')
   const dimensions = ['state','city','age','sex']
   for (const group of payload.groups) {
-    exactKeys(group, ['dimension','label','total','yes','no'])
+    exactKeys(group, ['dimension','label','total',...fields])
     if (!dimensions.includes(group.dimension) || typeof group.label !== 'string') throw new Error('Invalid group')
-    counts(group, 50)
+    if (choice) answerCounts(group,ids,50)
+    else counts(group, 50)
   }
   if (payload.suppressed_dimensions.some(d => !dimensions.includes(d))) throw new Error('Invalid withheld dimension')
   return payload
