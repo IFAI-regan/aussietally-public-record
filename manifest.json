@@ -1,26 +1,26 @@
 {
-  "published_at": "2026-12-19T22:13:23.268Z",
+  "published_at": "2026-12-20T22:27:31.146Z",
   "snapshots": [
     {
-      "id": "94444194-71f6-4140-b1c0-0d8c9ffbdc7a",
+      "id": "f1294bd8-fe3d-40da-8aa5-640bf39052a9",
       "issue_id": "3951ca61-ee58-4dd9-a39a-33f8348cc27f",
-      "sha256": "7cc91bc44b4e84dfd1b5d54b0d81c347ae4784e3a0a38856948ad401cc528b41",
-      "created_at": "2026-12-19T19:00:47.836513+00:00",
-      "path": "snapshots/3951ca61-ee58-4dd9-a39a-33f8348cc27f/94444194-71f6-4140-b1c0-0d8c9ffbdc7a.json"
+      "sha256": "d4dc617cf2eb1996964f6ebd23f18f3c4f33284b567d2a4c5c43b2820af122b4",
+      "created_at": "2026-12-20T19:00:47.812969+00:00",
+      "path": "snapshots/3951ca61-ee58-4dd9-a39a-33f8348cc27f/f1294bd8-fe3d-40da-8aa5-640bf39052a9.json"
     },
     {
-      "id": "9e6a991e-7a66-42c9-bd8d-c624c278adfe",
+      "id": "01753431-81d1-4add-9c48-915425b52084",
       "issue_id": "86fc63ab-dea8-4add-b985-6cade89491c0",
-      "sha256": "1afe3e370b7e3eb66fe5d212d244a028fd7f0977e9218f68fc902b0d85f706b0",
-      "created_at": "2026-12-19T19:00:47.893962+00:00",
-      "path": "snapshots/86fc63ab-dea8-4add-b985-6cade89491c0/9e6a991e-7a66-42c9-bd8d-c624c278adfe.json"
+      "sha256": "3284ce79c6e66a9e1ad31ad57660433807c52b6c6d43ef2b42633f054245ab8a",
+      "created_at": "2026-12-20T19:00:47.863099+00:00",
+      "path": "snapshots/86fc63ab-dea8-4add-b985-6cade89491c0/01753431-81d1-4add-9c48-915425b52084.json"
     },
     {
-      "id": "9900cb62-d6df-43c6-b9c0-d27c7cbf068a",
+      "id": "9e2058e5-705b-4477-87d3-ea823a71b5c8",
       "issue_id": "b20d564e-1a9e-489f-a324-197c185a4629",
-      "sha256": "4e2b6f105a04a71d775a6e9c4e2afb7aa9cc38559144d805a101ecd2973e2637",
-      "created_at": "2026-12-19T19:00:47.922899+00:00",
-      "path": "snapshots/b20d564e-1a9e-489f-a324-197c185a4629/9900cb62-d6df-43c6-b9c0-d27c7cbf068a.json"
+      "sha256": "183089a73a94ad60a6ce0fde3baaca5ed9195b67c407da4d289d741d63ab6df1",
+      "created_at": "2026-12-20T19:00:47.901691+00:00",
+      "path": "snapshots/b20d564e-1a9e-489f-a324-197c185a4629/9e2058e5-705b-4477-87d3-ea823a71b5c8.json"
     }
   ]
 }
