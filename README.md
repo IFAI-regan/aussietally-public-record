@@ -1,15 +1,25 @@
-# AussieTally public result record
+# AussieTally public result archive
 
-Dated copies of public, grouped voting results, with SHA-256 checksums. No phone numbers, accounts, individual votes or private research drafts are published here.
+Each release lists exact fingerprints of public result files. The files include counts for each answer and publishable groups. Individual votes, identifiers, phone numbers and internal research are excluded.
 
-The daily job reads public Supabase views with a public read-only key. It validates checksums and result totals for version 3 Yes/No and version 4 pick-one polls. Every pick-one tally must include a count for each answer, including zeroes. It saves each exact UTF-8 payload without a trailing newline, and refuses to overwrite historical files. Only a successful job commits the updated manifest and files together. The launch test question and all demo questions are excluded.
+## Check the history without AussieTally
 
-## Check a record
+1. Download the repository and open its folder. With Node 20 or newer run `node verify.mjs`. No account or package installation is needed. This checks the files and arithmetic for each linked release back to the first checkpoint. It also compares the listed proof files with their fingerprints. Step 4 checks the timestamps themselves. Older unlinked files are outside that check.
+2. Keep the `checkpoint.sha256` from `manifest.json` somewhere you control. Later run `node verify.mjs YOUR_SAVED_HASH` to check the current history still includes that release. Keep copies of the files too. A publisher could otherwise replace or truncate the history.
+3. To check an individual file, calculate `shasum -a 256 path/to/file.json` and compare with its entry in `checkpoints/HASH.json`. Hash the original bytes, including any whitespace. The checkpoint file itself must hash to HASH.
+4. For independent timing evidence, use [OpenTimestamps](https://github.com/opentimestamps/opentimestamps-client) and a synced Bitcoin Core node. Run `ots verify checkpoints/HASH.json.ots` beside the matching release file. A successful proof establishes that a copy with this fingerprint existed by the indicated block. Pending proofs may need to be downloaded again after confirmation.
 
-Open `manifest.json`, then download a referenced file and its `.sha256` file. Run `shasum -a 256 <file>.json` and compare the output. GitHub commit history records when copies were published. A downloaded copy can be compared later without accessing AussieTally's database.
+AussieTally runs this archive. Independent checks can establish that a saved file matches a past release. They cannot establish who voted, whether all votes were genuine or whether a vote was omitted before publication. Public files do not allow a recount of individual votes.
 
-This repository is operated by AussieTally. It is an external public record, not an independent audit or an immutable log. Administrators of this GitHub repository can change its history. Checksums show whether file contents match; they do not prove voter identity or that the original tally was correct. Anyone can retain their own copies.
+## Publisher operation
 
-Publication runs daily. A newly captured database snapshot may not appear until the next successful run. Workflow failures retain the previous published files. See Actions for job results and timestamps.
+The daily job reads the latest available snapshot for each public question with a read-only public key. A missed job can leave a gap. Versions 3 and 4 cover Yes/No and pick-one results. New version 5 snapshots include the outcome of an internal check matching votes to distinct verified accounts. The publisher refuses mismatched accounts, failed totals, invalid data and small groups. Historical snapshot and checkpoint files are never overwritten. Each distinct release includes the SHA-256 of its predecessor.
 
-Before launch, the manifest may be empty because no real questions have been published. Fake data is never substituted for a real record.
+The workflow stamps one release file per batch and retries pending proofs on subsequent runs. It sends only the OpenTimestamps commitment to the calendar services. A confirmed status requires checking the proof against a Bitcoin block header agreed on by Blockstream and mempool.space. Readers can independently check with their own node. A pending proof is not a confirmation. If the publisher fails, check the logs and rerun before relying on current data.
+
+
+## While a new release is pending
+
+The manifest keeps the latest release in `checkpoint` and the closest earlier confirmed release in `previous_confirmed` when one exists. The publisher refreshes this reference after each timestamp check, including late confirmations. Both are references to immutable release files.
+
+The app follows the previous links, compares the exact archived files with the database and checks the published proof fingerprints. It relies on the publisher for the block check. A matching version 5 result can stay confirmed while an identical release waits. Added votes stay pending. A conflicting count or changed file blocks confirmation. If checking would require more than eight releases or exceed the archive request timeout, the app withholds confirmation. Inspect the publication and timestamp jobs if this persists.
