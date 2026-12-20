@@ -2,6 +2,7 @@ name: Publish public result snapshots
 on:
   schedule:
     - cron: '17 19 * * *'
+    - cron: '17 1 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,17 +18,30 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Install timestamp client in isolation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ots"
+          "$RUNNER_TEMP/ots/bin/pip" install opentimestamps-client==0.8.0 opentimestamps==0.5.0 python-bitcoinlib==0.12.2
+          echo "$RUNNER_TEMP/ots/bin" >> "$GITHUB_PATH"
       - name: Fetch and verify public snapshots
+        if: github.event.schedule != '17 1 * * *' || hashFiles('checkpoints/*.json') == ''
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLIC_KEY: ${{ secrets.SUPABASE_PUBLIC_KEY }}
           SNAPSHOT_EXCLUDED_ISSUES: ${{ vars.SNAPSHOT_EXCLUDED_ISSUES }}
         run: node publish.mjs
+      - name: Check linked files, stamp new batches and upgrade pending proofs
+        if: hashFiles('checkpoints/*.json') != ''
+        run: |
+          node verify.mjs
+          python timestamp.py
+          node verify.mjs
       - name: Publish complete verified batch
+        if: hashFiles('checkpoints/*.json') != ''
         run: |
           git config user.name 'AussieTally public record'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add manifest.json snapshots/
+          git add manifest.json snapshots/ checkpoints/
           if ! git diff --cached --quiet; then
             git commit -m 'Publish dated grouped result snapshots'
             git push
