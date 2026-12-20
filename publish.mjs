@@ -3,6 +3,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Already-public rehearsal questions from the last pre-launch manifest.
+// Never timestamp them, even if their snapshots are regenerated after migration.
+const rehearsalIssues = new Set([
+  '3951ca61-ee58-4dd9-a39a-33f8348cc27f',
+  '86fc63ab-dea8-4add-b985-6cade89491c0',
+  'b20d564e-1a9e-489f-a324-197c185a4629',
+])
 const hash = value => createHash('sha256').update(value, 'utf8').digest('hex')
 function exactKeys(value, keys) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join() !== [...keys].sort().join()) throw new Error('Unexpected public data fields')
@@ -96,13 +103,22 @@ export async function publish({ url, key, directory = '.', excluded = [] }) {
   let prior
   try { prior = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8')) }
   catch (error) { if (error.code !== 'ENOENT') throw error }
+  const blocked = new Set(rehearsalIssues)
+  for (const value of excluded) {
+    const id = value.trim().toLowerCase()
+    if (!id) continue
+    if (!uuid.test(id)) throw new Error('Invalid excluded issue ID')
+    blocked.add(id)
+  }
+  let eligible = 0
   const snapshots = []
   for (let offset = 0; ; offset += 100) {
     const issues = await get(`public_issues?select=id,slug,is_dummy&is_dummy=eq.false&order=id&limit=100&offset=${offset}`)
     for (const issue of issues) {
       if (!uuid.test(issue.id) || issue.is_dummy !== false) throw new Error('Invalid public issue')
       // Launch fixtures are never presented as real public opinion.
-      if (issue.slug === 'launch-vote-test' || excluded.includes(issue.id)) continue
+      if (issue.slug === 'launch-vote-test' || blocked.has(issue.id.toLowerCase())) continue
+      eligible++
       const rows = await get(`result_snapshots?select=id,issue_id,created_at,payload,sha256&issue_id=eq.${issue.id}&order=created_at.desc&limit=1`)
       if (!rows.length) continue
       const record = rows[0]
@@ -124,7 +140,12 @@ export async function publish({ url, key, directory = '.', excluded = [] }) {
     if (JSON.stringify(last.snapshots) !== JSON.stringify(prior.snapshots)) throw new Error('Previous manifest changed')
     if (JSON.stringify(snapshots) === JSON.stringify(last.snapshots)) return snapshots.length
   }
-  if (!snapshots.length && prior?.snapshots?.length) throw new Error('Empty archive would replace published results')
+  if (!snapshots.length) {
+    if (previous) throw new Error('Empty archive would replace published results')
+    if (eligible) throw new Error('No snapshot available for the first public release')
+    // Before launch keep any unlinked manifest untouched. No empty checkpoint.
+    return 0
+  }
   const published_at = new Date().toISOString()
   const content = JSON.stringify({ version:1, published_at, previous, snapshots }) + '\n'
   const sha256 = hash(content)
@@ -144,5 +165,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { SUPABASE_URL, SUPABASE_PUBLIC_KEY, SNAPSHOT_EXCLUDED_ISSUES = '' } = process.env
   if (!SUPABASE_URL || !SUPABASE_PUBLIC_KEY) throw new Error('Read-only public connection settings are required')
   const count = await publish({ url: SUPABASE_URL, key: SUPABASE_PUBLIC_KEY, excluded: SNAPSHOT_EXCLUDED_ISSUES.split(',').filter(Boolean) })
-  console.log(`Prepared ${count} public snapshot records`)
+  console.log(count ? `Prepared ${count} public snapshot records` : 'Waiting for the first eligible public question. No release created.')
 }

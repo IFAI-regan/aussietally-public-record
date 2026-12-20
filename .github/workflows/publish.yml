@@ -31,11 +31,13 @@ jobs:
           SNAPSHOT_EXCLUDED_ISSUES: ${{ vars.SNAPSHOT_EXCLUDED_ISSUES }}
         run: node publish.mjs
       - name: Check linked files, stamp new batches and upgrade pending proofs
+        if: hashFiles('checkpoints/*.json') != ''
         run: |
           node verify.mjs
           python timestamp.py
           node verify.mjs
       - name: Publish complete verified batch
+        if: hashFiles('checkpoints/*.json') != ''
         run: |
           git config user.name 'AussieTally public record'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

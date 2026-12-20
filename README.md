@@ -15,6 +15,10 @@ AussieTally runs this archive. Independent checks can establish that a saved fil
 
 The daily job reads the latest available snapshot for each public question with a read-only public key. A missed job can leave a gap. Versions 3 and 4 cover Yes/No and pick-one results. New version 5 snapshots include the outcome of an internal check matching votes to distinct verified accounts. The publisher refuses mismatched accounts, failed totals, invalid data and small groups. Historical snapshot and checkpoint files are never overwritten. Each distinct release includes the SHA-256 of its predecessor.
 
+The original three rehearsal questions remain in the archive for historical reference. The publisher skips them before downloading snapshots, even if the database later generates new files for them. It also skips the launch test slug and any additional comma-separated question IDs in `SNAPSHOT_EXCLUDED_ISSUES`. Invalid IDs stop publication. Use a fresh question ID for launch.
+
+Until there is an eligible public question, a run leaves the original manifest unchanged and creates no checkpoint or timestamp. An eligible question without a first snapshot, or an empty batch after publication has started, requires investigation.
+
 The workflow stamps one release file per batch and retries pending proofs on subsequent runs. It sends only the OpenTimestamps commitment to the calendar services. A confirmed status requires checking the proof against a Bitcoin block header agreed on by Blockstream and mempool.space. Readers can independently check with their own node. A pending proof is not a confirmation. If the publisher fails, check the logs and rerun before relying on current data.
 
 
